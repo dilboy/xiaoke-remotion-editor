@@ -56,6 +56,66 @@ export const Line = ({ x, y, X, Y, c = ink, w = 1 }) => (
   <path d={`M${x} ${y} L${X} ${Y}`} stroke={c} strokeWidth={w} />
 );
 const red = "#ce6d51";
+function Face({ mood, t }) {
+  const blink = Math.round(t * 30) % 97 < 3;
+  return (
+    <g>
+      {[-8, 8].map((x, i) => {
+        if (mood === "stars")
+          return (
+            <path
+              key={x}
+              d={`M${x} -10l2.1 4 3.3 1.3-3.6 2L${x} 2l-1.8-4.7-3.6-2 3.5-1.4Z`}
+              fill="#ffd04f"
+              stroke={ink}
+              strokeWidth=".85"
+            />
+          );
+        if (mood === "confused")
+          return (
+            <g key={x}>
+              <ellipse
+                cx={x}
+                cy="-5"
+                rx="4.8"
+                ry="5.4"
+                fill="#fffaf1"
+                stroke={ink}
+              />
+              <circle cx={x + 1} cy="-6" r="2.1" fill={ink} />
+            </g>
+          );
+        if (mood === "focused" || mood === "flat" || blink)
+          return (
+            <path
+              key={x}
+              d={`M${x - 3.5} ${mood === "focused" ? (i ? -4 : -6) : -5}l6.8 ${mood === "focused" ? (i ? -2.2 : 2.2) : 0}`}
+              fill="none"
+              stroke={ink}
+              strokeWidth="2.15"
+            />
+          );
+        if (mood === "happy")
+          return (
+            <path
+              key={x}
+              d={`M${x - 3.4} -3q3.4 -5.8 6.8 0`}
+              fill="none"
+              stroke={ink}
+              strokeWidth="1.7"
+            />
+          );
+        return (
+          <g key={x}>
+            <ellipse cx={x} cy="-5" rx="1.9" ry="3.6" fill={ink} />
+            <circle cx={x - 0.4} cy="-6.5" r=".65" fill="white" />
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
 export function Mascot({
   x = 0,
   y = 0,
@@ -63,6 +123,8 @@ export function Mascot({
   tilt = 0,
   arm,
   glasses = false,
+  glassesDrop = 0,
+  mood = "neutral",
   dance = false,
   t = 0,
 }) {
@@ -111,24 +173,15 @@ export function Mascot({
       )}
       <Box x={-24} y={-17} w={48} h={32} r={3.5} color={red} />
       <Line x={-20} y={-14} X={-9} Y={-14} c="#eda388" w={1.5} />
+      <Face t={t} mood={dance ? "happy" : mood} />
       {glasses && (
-        <path
-          d="M-20 -23H20Q18 -13 11 -15Q5 -15 2 -21H-1Q-7 -11 -15 -16Z"
-          fill={ink}
-        />
-      )}
-      {[-8, 8].map((a) =>
-        dance || glasses ? (
+        <g transform={`translate(0 ${glassesDrop * 14})`}>
           <path
-            key={a}
-            d={`M${a - 3} -4q3 -5 6 0`}
-            fill="none"
-            stroke={ink}
-            strokeWidth="1.6"
+            d="M-20 -23H20Q18 -13 11 -15Q5 -15 2 -21H-1Q-7 -11 -15 -16Z"
+            fill={ink}
           />
-        ) : (
-          <ellipse key={a} cx={a} cy="-5" rx="1.7" ry="3.4" fill={ink} />
-        ),
+          <path d="M-16 -21h4m17 0h4" stroke="#aaa39c" strokeWidth=".9" />
+        </g>
       )}
     </g>
   );
@@ -260,10 +313,54 @@ function Dog({ t }) {
           fill="#fff8ed"
           stroke="none"
         />
+        {[-1, 1].map((side, i) => (
+          <g key={side}>
+            <ellipse
+              cx={52 + side * 16}
+              cy="69"
+              rx="2"
+              ry="1.6"
+              fill="#ffedd0"
+              stroke="none"
+            />
+            <ellipse
+              cx={52 + side * 21}
+              cy="88"
+              rx="4"
+              ry="2.2"
+              fill="#ecadad"
+              stroke="none"
+            />
+            {Math.sin(t * 3) > 0.15 || (t >= 13 && t < 13.8) ? (
+              <path d={`M${52 + side * 14 - 3} 79q3 -5 6 0`} fill="none" />
+            ) : (
+              <g>
+                <ellipse
+                  cx={52 + side * 14}
+                  cy="78"
+                  rx="1.6"
+                  ry="2.3"
+                  fill={ink}
+                />
+                <circle
+                  cx={51.7 + side * 14}
+                  cy="77"
+                  r=".7"
+                  fill="white"
+                  stroke="none"
+                />
+              </g>
+            )}
+          </g>
+        ))}
+        <path d="M48 89q2 4 4 1q3 4 6-1" fill="none" />
         <path
-          d="M36 78q3 -5 6 0M63 78q3 -5 6 0M49 88q3 4 6 0M52 89q0 7 5 4"
+          d="M27 101q22 16 49 0"
           fill="none"
+          stroke="#aa4b45"
+          strokeWidth="3"
         />
+        <circle cx="52" cy="109" r="2.8" fill="#f5c956" />
         <ellipse cx="52" cy="86" rx="2.6" ry="1.8" />
         <path
           d="M13 54q-9 -9 -12 -2q0 4 11 11q10 -10 6 -12q-3 -3 -5 3Z"
@@ -304,7 +401,13 @@ function Disco({ t }) {
         return (
           <path
             d={`M${50 + col * (9 + row * 3)} ${ya}l${9 + row * 3} 0L${50 + (col + 1) * (12 + row * 3)} ${yb}H${50 + col * (12 + row * 3)}Z`}
-            fill={["#6162ab", "#414374", "#6b8bb5", "#8981ad"][(i + row) % 4]}
+            fill={
+              (i * 17 + Math.floor(t * 3)) % 23 === 0
+                ? "#ccb06c"
+                : (i * 11 + Math.floor(t * 3)) % 17 === 0
+                  ? "#6caab1"
+                  : ["#6162ab", "#414374", "#6b8bb5", "#8981ad"][(i + row) % 4]
+            }
           />
         );
       })}

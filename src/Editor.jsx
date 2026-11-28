@@ -11,25 +11,40 @@ import {
   many,
   names,
 } from "./Artwork";
-export const clamp = (v) => Math.max(0, Math.min(1, v));
-export const ramp = (t, a, b) => {
-  const u = clamp((t - a) / (b - a));
-  return u * u * (3 - 2 * u);
-};
+import {
+  clamp,
+  ramp,
+  saturation,
+  TrimEffects,
+  keys,
+  trimLeft,
+  trimWidth,
+} from "./EditDetails";
+export { clamp, ramp };
 export const timeAt = (t) =>
-  t < 5.6
-    ? 0
-    : t < 8
-      ? 4 * ramp(t, 5.6, 7.6)
-      : t < 11
-        ? 4
-        : t < 15
-          ? 4 + 2.15 * ramp(t, 11, 12.8)
-          : 6.15 + 4.25 * ramp(t, 15, 23.5);
+  keys(t, [
+    [0, 0],
+    [4.98, 0],
+    [5.78, 4.4],
+    [7.14, 4.4],
+    [7.32, 3.9],
+    [8.75, 3.9],
+    [9.48, 2.4],
+    [10.7, 4.1],
+    [11.7, 7.7],
+    [12.4, 6.15],
+    [15.35, 6.15],
+    [16.05, 8.2],
+    [17.97, 9.1],
+    [18.28, 7.5],
+    [20.3, 8.6],
+    [22, 8.7],
+    [23.5, 10.4],
+  ])[0];
 const tab = (t) => (t < 8 ? 0 : t < 11.55 ? 1 : 2);
 export function Header({ t }) {
-  const exp = t >= 23.5,
-    done = t >= 25.2;
+  const exp = t >= 23.98,
+    done = t >= 26.04;
   return (
     <g>
       <Box x={20} y={10} w={920} h={32} r={6} color="#fffdf6" />
@@ -70,7 +85,7 @@ export function Header({ t }) {
         {done
           ? "✓　完成"
           : exp
-            ? "渲染中 " + Math.round(99 * clamp((t - 23.5) / 1.3)) + "%"
+            ? "渲染中 " + Math.round(99 * clamp((t - 23.98) / 0.83)) + "%"
             : "⬆　导出"}
       </T>
     </g>
@@ -165,8 +180,8 @@ export function Library({ t }) {
 }
 export const levels = (t) => [
   0.7 * ramp(t, 15.55, 16.6),
-  0.33 + 0.61 * ramp(t, 16.55, 17.2) - 0.57 * ramp(t, 17.7, 18.4),
-  0.6 * ramp(t, 18.4, 19.2),
+  (saturation(t) - 0) / 300,
+  0.6 * ramp(t, 18.88, 19.47),
   0.5,
 ];
 export function Inspector({ t }) {
@@ -180,15 +195,24 @@ export function Inspector({ t }) {
       <Line x={762} y={85} X={927} Y={85} c="#d4cfc3" />
       {["闪光", "饱和度", "缩放冲击", "速度"].map((s, i) => {
         const y = 101 + i * 45;
+        const maxed = i === 1 && saturation(t) > 298;
         return (
           <g key={s}>
             <T x={763} y={y} size={11}>
               {s}
             </T>
-            <T x={927} y={y} size={9} color="#979181" align="end">
+            <T
+              x={927}
+              y={y}
+              size={9}
+              color={maxed ? "#d03327" : "#979181"}
+              align="end"
+            >
               {i === 3
                 ? "1.0x"
-                : Math.round(i === 1 ? v[i] * 240 + 20 : v[i] * 100) + "%"}
+                : maxed
+                  ? "爆表!!"
+                  : Math.round(i === 1 ? saturation(t) : v[i] * 100) + "%"}
             </T>
             <Box
               x={764}
@@ -204,7 +228,7 @@ export function Inspector({ t }) {
               y={y + 15}
               width={158 * v[i]}
               height="4"
-              fill={mint}
+              fill={maxed ? "#df392a" : mint}
             />
             <circle
               cx={765 + 158 * v[i]}
@@ -230,7 +254,7 @@ const waveform = Array.from({ length: 500 }, (_, i) => {
 }).join(" ");
 const unit = 48.7;
 export function Track({ t }) {
-  const cut = 1.8 * ramp(t, 6.6, 7.7);
+  const cut = 1.8 * ramp(t, 7.78, 8.26);
   const places = [0, 2.4, 7 - cut, 9.4 - cut],
     lengths = [2.4, 4.6 - cut, 2.4, 2.8];
   const cursor = 76 + timeAt(t) * unit;
@@ -281,7 +305,8 @@ export function Track({ t }) {
         <g>
           <Box x={326} y={341} w={116} h={12} r={3} color={yellow} />
           <T x={331} y={347} size={8}>
-            T {t > 13.6 ? "前方高能预警" : "前方高能"}
+            T{" "}
+            {t > 14.5 ? "前方高能预警" : t > 13.5 ? "前方高能预酱" : "前方高能"}
           </T>
         </g>
       )}
@@ -327,16 +352,30 @@ export function Track({ t }) {
           </T>
         </g>
       )}
-      {t > 5 && t < 7.7 && (
-        <g opacity={1 - ramp(t, 7, 7.7)}>
-          <Box x={284} y={363} w={77} h={48} color="#81796c" />
-          <path
-            d="M290 407l39 -40m-24 40l39 -40m-22 40l35 -35"
-            stroke="#60574e"
+      {t >= 7.14 && t < 8.26 && (
+        <rect
+          x={trimLeft}
+          y={362}
+          width={Math.max(0, trimWidth - cut * unit)}
+          height={51}
+          fill="#f2efe9"
+        />
+      )}
+      {t >= 6.49 && <Line x={trimLeft} y={363} X={trimLeft} Y={411} w={1.9} />}
+      {t >= 6.89 && (
+        <g>
+          <Line
+            x={trimLeft + trimWidth - cut * unit}
+            y={363}
+            X={trimLeft + trimWidth - cut * unit}
+            Y={411}
+            w={1.7}
           />
+          <T x={trimLeft + trimWidth - cut * unit + 3} y={371} size={8}>
+            拉面.mp4
+          </T>
         </g>
       )}
-      {t > 7.35 && <Line x={285} y={363} X={285} Y={411} w={2} />}
       {many(
         3,
         (i) =>
@@ -374,6 +413,15 @@ export function Track({ t }) {
         stroke={ink}
         strokeWidth=".8"
       />
+      <TrimEffects t={t} />
+      {t >= 21.35 && (
+        <g>
+          <Box x={892} y={424} w={36} h={25} color={yellow} />
+          <T x={910} y={437} align="middle" size={9}>
+            ▾ 卡点
+          </T>
+        </g>
+      )}
       <T x={36} y={510} size={9} color="#969081">
         −　 ──○────　＋
       </T>
