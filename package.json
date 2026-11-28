@@ -1,0 +1,16 @@
+{
+  "name": "xiaoke-remotion-editor",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "remotion studio src/index.jsx",
+    "render": "remotion render src/index.jsx Xiaoke out/xiaoke.mp4",
+    "still": "remotion still src/index.jsx Xiaoke out/preview.png --frame=864"
+  },
+  "dependencies": {
+    "remotion": "4.0.547",
+    "@remotion/cli": "4.0.547",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  }
+}
